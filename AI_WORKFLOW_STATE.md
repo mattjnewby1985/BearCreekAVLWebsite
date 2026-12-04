@@ -1,5 +1,5 @@
 # AI_WORKFLOW_STATE.md
-- **Objective & Entity:** Bear Creek Legacy LLC landing page for bearcreekavl.com: 6-unit 3BR/2BA over/under duplex rentals, target move-in Spring 2027 (~May 2027).
+- **Objective & Entity:** Bear Creek Legacy LLC landing page for bearcreekavl.com: 3 over/under duplexes = 6 apartments (3BR/2BA, one per floor), target move-in Spring 2027 (~May 2027).
 - **Confirmed Invariants:** Static single-file site on GitHub Pages, mirrors GormanBridgeMiniStorageWebsite pattern. Features: quartz, LVP, deck, solar, dog friendly, 25 min to downtown AVL, market-rate.
 - **Modified Files:** index.html, 404.html, CNAME, _config.yml, favicon.svg, robots.txt, sitemap.xml, README.md.
 - **Verification Status:** Playwright screenshots desktop + mobile, no console errors.
