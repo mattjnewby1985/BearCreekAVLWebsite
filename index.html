@@ -170,6 +170,7 @@ input,select,textarea{font:inherit;font-size:1rem;padding:12px 14px;border:1.5px
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 4px rgba(200,105,60,.15)}
 textarea{min-height:96px;resize:vertical}
 form .btn{justify-content:center;width:100%;border:0}
+.thanks{padding:30px 6px;text-align:center}.thanks h3{font-size:1.6rem;color:var(--forest)}.thanks p{color:var(--muted);margin:0}
 .fine{font-size:.8rem;color:var(--muted);margin:0}
 
 footer{background:var(--forest-2);color:#9fb0a4;padding:40px 0;font-size:.9rem}
@@ -399,7 +400,7 @@ footer a{color:#dfe7df}
       </div>
       <label>Anything else we should know?<textarea name="notes"></textarea></label>
       <button class="btn btn-primary" type="submit">Join the interest list →</button>
-      <p class="fine">Opens your email app with your details filled in. We'll only use them to contact you about Bear Creek.</p>
+      <p class="fine">We'll only use your details to contact you about Bear Creek.</p>
     </form>
   </div>
 </section>
@@ -421,7 +422,16 @@ const LEASING_EMAIL = "leasing@bearcreekavl.com";
 
 document.getElementById("yr").textContent = new Date().getFullYear();
 
-document.getElementById("interest-form").addEventListener("submit", e => {
+// Google Form that collects interest-list signups into a Google Sheet.
+// Fill in from the form's "Get pre-filled link": action = the form URL with /viewform swapped
+// for /formResponse; each field = its entry.NNNN id. Leave action empty to fall back to email.
+const GFORM = {
+  action: "",
+  fields: { name: "", email: "", phone: "", movein: "", wfh: "", dog: "", notes: "" }
+};
+
+const form = document.getElementById("interest-form");
+form.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   if (!f.name.value.trim() || !f.email.checkValidity()) {
@@ -429,15 +439,27 @@ document.getElementById("interest-form").addEventListener("submit", e => {
     f.reportValidity();
     return;
   }
-  const body = [
-    "Name: " + f.name.value,
-    "Email: " + f.email.value,
-    "Phone: " + f.phone.value,
-    "Ideal move-in: " + f.movein.value,
-    "Working from home: " + f.wfh.value,
-    "Dog: " + f.dog.value,
-    "", f.notes.value
-  ].join("\n");
+  const keys = Object.keys(GFORM.fields);
+  if (GFORM.action) {
+    const data = new URLSearchParams();
+    keys.forEach(k => { if (GFORM.fields[k] && f[k].value) data.append(GFORM.fields[k], f[k].value); });
+    const btn = f.querySelector("button");
+    btn.disabled = true; btn.textContent = "Sending…";
+    try {
+      // Google Forms sends no CORS headers, so the response is opaque; a network error still throws.
+      await fetch(GFORM.action, { method: "POST", mode: "no-cors", body: data });
+      f.innerHTML = '<div class="thanks" role="status"><h3>You\'re on the list.</h3><p>Thanks, ' +
+        f.name.value.trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";") +
+        '. We\'ll be in touch with floor plans, pricing and tour dates as soon as they\'re ready.</p></div>';
+      return;
+    } catch (err) {
+      btn.disabled = false; btn.textContent = "Join the interest list →";
+      f.querySelector(".fine").textContent = "That didn't go through. Check your connection and try again, or email " + LEASING_EMAIL + ".";
+      return;
+    }
+  }
+  const labels = { name: "Name", email: "Email", phone: "Phone", movein: "Ideal move-in", wfh: "Working from home", dog: "Dog", notes: "" };
+  const body = keys.map(k => (labels[k] ? labels[k] + ": " : "\n") + f[k].value).join("\n");
   location.href = "mailto:" + LEASING_EMAIL +
     "?subject=" + encodeURIComponent("Bear Creek interest list: " + f.name.value) +
     "&body=" + encodeURIComponent(body);
